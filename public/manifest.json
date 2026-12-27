@@ -1,0 +1,17 @@
+{
+  "name": "HTML to MP4 Offline Studio",
+  "short_name": "HTML→MP4",
+  "description": "100% offline local studio and MCP server to convert animated HTML files into H.264 MP4 videos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

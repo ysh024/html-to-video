@@ -152,6 +152,8 @@ function mimeFor(filePath) {
   if (ext === '.css') return 'text/css; charset=utf-8';
   if (ext === '.js') return 'application/javascript; charset=utf-8';
   if (ext === '.json') return 'application/json; charset=utf-8';
+  if (ext === '.xml') return 'application/xml; charset=utf-8';
+  if (ext === '.txt') return 'text/plain; charset=utf-8';
   if (ext === '.svg') return 'image/svg+xml';
   if (ext === '.png') return 'image/png';
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
@@ -602,9 +604,12 @@ const server = http.createServer(async (req, res) => {
   const pathname = urlObj.pathname;
 
   try {
-    // 1. Studio UI
+    // 1. Studio UI & static public files (favicon.svg, manifest.json, robots.txt, sitemap.xml)
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       return serveFileWithRange(req, res, path.join(PUBLIC_DIR, 'index.html'));
+    }
+    if (req.method === 'GET' && ['/favicon.svg', '/manifest.json', '/robots.txt', '/sitemap.xml'].includes(pathname)) {
+      return serveFileWithRange(req, res, path.join(PUBLIC_DIR, path.basename(pathname)));
     }
 
     // 2. Serve rendered MP4s

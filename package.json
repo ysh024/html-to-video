@@ -1,7 +1,7 @@
 {
   "name": "html-to-mp4-studio",
   "version": "1.0.0",
-  "description": "Offline local web studio to convert any animated HTML file into MP4 video.",
+  "description": "LOCAL-ONLY offline desktop studio & MCP server to convert animated HTML files into MP4 (do not deploy to Vercel/Netlify).",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

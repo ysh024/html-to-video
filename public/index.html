@@ -315,9 +315,18 @@
         <div>
           <div class="card">
             <h2>4. Render & Live Progress</h2>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
               <button id="btn-render" class="btn btn-primary">🚀 Render MP4 Video</button>
               <button id="btn-cancel" class="btn btn-danger hidden">Stop</button>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button id="btn-preview-frame" type="button" class="btn btn-secondary" style="flex:1;">👁 Preview Frame at</button>
+              <input id="inp-preview-time" type="number" value="0" min="0" max="600" step="0.5" style="width:82px; text-align:center;" title="Timestamp in seconds">
+              <span style="font-size:12px; color:var(--muted);">sec</span>
+            </div>
+            <div id="frame-preview-wrap" class="hidden" style="margin-top:12px;">
+              <img id="frame-preview-img" alt="Frame preview" style="width:100%; max-height:360px; object-fit:contain; border-radius:10px; border:1px solid var(--border); background:#000;">
+              <div id="frame-preview-meta" style="font-size:11px; color:var(--muted); margin-top:4px; text-align:center;"></div>
             </div>
 
             <div id="progress-wrap" class="progress-wrap hidden">
@@ -506,9 +515,68 @@
       if (running) $('progress-wrap').classList.remove('hidden');
     }
 
+    // Collect HTML source payload helper
+    function buildSourcePayload() {
+      const p = {};
+      if (state.srcMode === 'upload') {
+        if (!state.htmlFileData) throw new Error('Please upload an .html file first.');
+        p.htmlData = state.htmlFileData;
+      } else if (state.srcMode === 'paste') {
+        const text = $('html-paste').value.trim();
+        if (!text) throw new Error('Please paste HTML code first.');
+        p.htmlText = text;
+      } else if (state.srcMode === 'path') {
+        const fp = $('html-path').value.trim();
+        if (!fp) throw new Error('Please enter a local .html path.');
+        p.htmlPath = fp;
+      } else if (state.srcMode === 'preset') {
+        if (!$('html-preset').value) throw new Error('No preset HTML file found in this folder.');
+        p.presetName = $('html-preset').value;
+      }
+      return p;
+    }
+
+    // 1-Click Frame Preview
+    $('btn-preview-frame').addEventListener('click', async () => {
+      let src;
+      try { src = buildSourcePayload(); } catch (err) { return setStatus(escapeHtml(err.message), 'err'); }
+      const t = Number($('inp-preview-time').value) || 0;
+      const w = Number($('inp-width').value);
+      const h = Number($('inp-height').value);
+      $('btn-preview-frame').disabled = true;
+      setStatus(`Capturing preview frame at ${t}s…`);
+      try {
+        const res = await fetch('/api/preview-frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...src,
+            width: w,
+            height: h,
+            time: t,
+            hideControls: $('chk-hide').checked,
+            autoClickPlay: $('chk-play').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Preview failed');
+        $('frame-preview-img').src = data.image;
+        $('frame-preview-meta').textContent = `${data.width}×${data.height} snapshot at t=${data.time}s`;
+        $('frame-preview-wrap').classList.remove('hidden');
+        setStatus(`Preview captured at <strong>t=${data.time}s</strong>. Check layout/fonts before rendering!`, 'ok');
+      } catch (err) {
+        setStatus('❌ ' + escapeHtml(err.message), 'err');
+      } finally {
+        $('btn-preview-frame').disabled = false;
+      }
+    });
+
     // Start render
     $('btn-render').addEventListener('click', async () => {
+      let src;
+      try { src = buildSourcePayload(); } catch (err) { return setStatus(escapeHtml(err.message), 'err'); }
       const payload = {
+        ...src,
         width: Number($('inp-width').value),
         height: Number($('inp-height').value),
         fps: Number($('inp-fps').value),
@@ -524,21 +592,6 @@
         audioData: state.audioData,
         audioName: state.audioName,
       };
-
-      if (state.srcMode === 'upload') {
-        if (!state.htmlFileData) return setStatus('Please upload an .html file first.', 'err');
-        payload.htmlData = state.htmlFileData;
-      } else if (state.srcMode === 'paste') {
-        const text = $('html-paste').value.trim();
-        if (!text) return setStatus('Please paste HTML code first.', 'err');
-        payload.htmlText = text;
-      } else if (state.srcMode === 'path') {
-        const p = $('html-path').value.trim();
-        if (!p) return setStatus('Please enter a local .html path.', 'err');
-        payload.htmlPath = p;
-      } else if (state.srcMode === 'preset') {
-        payload.presetName = $('html-preset').value;
-      }
 
       $('preview-wrap').classList.add('hidden');
       $('bar-fill').style.width = '0%';

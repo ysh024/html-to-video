@@ -660,6 +660,87 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // 6.5. Single-frame PNG snapshot preview at timestamp t (fast sanity check before full render)
+    if (req.method === 'POST' && pathname === '/api/preview-frame') {
+      if (!CHROME_PATH) return sendJson(res, 400, { error: 'Chrome or Edge not found on this PC.' });
+      const body = await readJsonBody(req);
+      let htmlFilePath = null;
+      let cleanupHtml = false;
+      if (body.presetName) {
+        const candidate = path.join(ROOT_DIR, path.basename(body.presetName));
+        if (!fs.existsSync(candidate)) return sendJson(res, 400, { error: 'Preset file not found.' });
+        htmlFilePath = candidate;
+      } else if (body.htmlPath && fs.existsSync(body.htmlPath)) {
+        htmlFilePath = body.htmlPath;
+      } else if (body.htmlData) {
+        htmlFilePath = path.join(TEMP_DIR, `preview_${crypto.randomUUID()}.html`);
+        saveBase64DataUrl(body.htmlData, htmlFilePath);
+        cleanupHtml = true;
+      } else if (body.htmlText) {
+        htmlFilePath = path.join(TEMP_DIR, `preview_${crypto.randomUUID()}.html`);
+        fs.writeFileSync(htmlFilePath, body.htmlText, 'utf8');
+        cleanupHtml = true;
+      } else {
+        return sendJson(res, 400, { error: 'Provide an HTML file, pasted HTML code, or a local path.' });
+      }
+
+      const width = Math.max(128, Math.min(3840, Number(body.width) || 1080));
+      const height = Math.max(128, Math.min(3840, Number(body.height) || 1920));
+      const previewTime = Math.max(0, Number(body.time) || 0);
+      const hideControls = body.hideControls !== false;
+      const autoClickPlay = Boolean(body.autoClickPlay);
+      let browser = null;
+      try {
+        browser = await puppeteer.launch({
+          executablePath: CHROME_PATH,
+          headless: true,
+          args: [
+            '--no-sandbox', '--disable-setuid-sandbox', '--disable-web-security',
+            '--font-render-hinting=none', '--enable-font-antialiasing',
+            '--force-color-profile=srgb', '--hide-scrollbars', '--mute-audio',
+          ],
+        });
+        const page = await browser.newPage();
+        await page.setViewport({ width, height, deviceScaleFactor: 1 });
+        await page.evaluateOnNewDocument(buildVirtualClockInitScript());
+        await page.goto('file:///' + htmlFilePath.replace(/\\/g, '/'), { waitUntil: 'load', timeout: 30000 });
+        await Promise.race([
+          page.evaluate(() => (document.fonts ? document.fonts.ready : Promise.resolve())),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
+        if (hideControls) {
+          await page.addStyleTag({
+            content: '#bar,#ov,#controls,.controls,.player-bar,.player-controls,[data-hide-on-render]{display:none!important;}html,body{overflow:hidden!important;margin:0!important;}',
+          });
+        }
+        if (autoClickPlay) {
+          await page.evaluate(() => {
+            for (const sel of ['#play-btn', '#playBtn', '#btnPlay', '#startBtn', '#start-btn', 'button[data-action="play"]', '.play-btn', '#ov button', '#ov']) {
+              const el = document.querySelector(sel);
+              if (el && typeof el.click === 'function') { el.click(); break; }
+            }
+          });
+        }
+        await page.evaluate((ms) => {
+          if (window.__MP4_CLOCK__) {
+            window.__MP4_CLOCK__.enable();
+            window.__MP4_CLOCK__.advanceTo(ms);
+          }
+        }, previewTime * 1000);
+        const client = await page.createCDPSession();
+        const shot = await client.send('Page.captureScreenshot', { format: 'png' });
+        return sendJson(res, 200, {
+          image: `data:image/png;base64,${shot.data}`,
+          time: previewTime,
+          width,
+          height,
+        });
+      } finally {
+        if (browser) { try { await browser.close(); } catch {} }
+        if (cleanupHtml) safeRm(htmlFilePath);
+      }
+    }
+
     // 7. Start render job
     if (req.method === 'POST' && pathname === '/api/render') {
       const body = await readJsonBody(req);

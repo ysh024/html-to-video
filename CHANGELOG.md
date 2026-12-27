@@ -2,6 +2,12 @@
 
 All notable changes to **HTML → MP4 Offline Studio** are documented in this file.
 
+## [v1.3.0] — 2026-12-27
+### Cleanup & 1-Click Frame Preview
+- Added `POST /api/preview-frame` in `server.js` and **👁 Preview Frame** UI control in `public/index.html` to capture a single PNG frame at any timestamp before full rendering.
+- Removed 5 superseded client-specific legacy files from the repo (`render.js`, `render_pitch.js`, `add_audio.js`, and 2 `DocGet` sample HTMLs — safely archived in `D:\My PC\04_Business_Files\Brands\DocGet\Videos\`).
+- Moved rendered `DocGet` MP4 outputs into `outputs/` and voiceover MP3 to `DocGet\Videos\`.
+
 ## [v1.2.0] — 2026-12-27
 ### Metadata, PWA & Documentation Polish
 - Added `public/favicon.svg`, `public/manifest.json`, `public/robots.txt`, and `public/sitemap.xml`.

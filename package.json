@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --check server.js"
+    "mcp": "node mcp-server.js",
+    "test": "node --check server.js && node --check mcp-server.js"
   },
   "keywords": [],
   "author": "",

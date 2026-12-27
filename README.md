@@ -24,3 +24,29 @@ Then open **http://localhost:4321**.
 ## No Extra Setup Required
 
 Uses the already-installed `puppeteer-core`, `ffmpeg-static`, and your PC's Google Chrome (or Microsoft Edge fallback).
+
+## MCP Server (AI Chatbot Connector)
+
+Use **`mcp-server.js`** so AI tools (Antigravity, Claude Desktop, Cursor, VS Code, Windsurf, Cline) can render MP4 videos directly — it auto-starts `server.js` in the background if it isn't already running.
+
+Add this entry from **`mcp-config.example.json`** to your client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "html-to-mp4-studio": {
+      "command": "node",
+      "args": ["D:/code/tools/html-to-mp4-video/mcp-server.js"]
+    }
+  }
+}
+```
+
+### Exposed MCP Tools
+- `get_studio_status` — verify Chrome/Edge, FFmpeg, and output directory
+- `render_html_to_mp4` — render raw HTML or a local `.html` file (+ optional audio) to MP4
+- `mux_audio_to_mp4` — add/replace audio on an existing MP4 in `outputs/`
+- `list_rendered_videos` — list all MP4s in `outputs/`
+- `delete_rendered_video` — delete an MP4 from `outputs/`
+
+> *Note:* Local stdio MCP works directly with desktop/IDE chatbots. Cloud-only web chatbots (ChatGPT web, Claude.ai web) require hosting a remote HTTPS MCP endpoint or exposing this machine through a secure tunnel.

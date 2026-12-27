@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "html-to-mp4-studio": {
+      "command": "node",
+      "args": [
+        "D:/code/tools/html-to-mp4-video/mcp-server.js"
+      ]
+    }
+  }
+}

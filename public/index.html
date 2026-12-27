@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML → MP4 Offline Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --border: #253049;
+      --text: #e6edf7;
+      --muted: #8ea0be;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #131d33, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    }
+    .pill.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); }
+    .pill.err { color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); }
+
+    main { max-width: 1260px; margin: 24px auto; padding: 0 20px 60px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+    .card h2 span.hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+    .src-modes { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .chip.active { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: var(--accent); }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: rgba(59, 130, 246, 0.06); }
+    .dropzone strong { color: var(--text); }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0d1320; color: var(--text);
+      font-size: 13px; outline: none; font-family: inherit;
+    }
+    textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+    .checks { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+    .checks label { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--text); cursor: pointer; font-weight: 500; }
+
+    .btn {
+      padding: 11px 18px; border-radius: 10px; border: 0; font-weight: 700;
+      font-size: 14px; cursor: pointer; transition: opacity 0.15s, transform 0.08s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #10b981); color: #fff; width: 100%; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-size: 12px; padding: 7px 12px; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 12px; padding: 7px 12px; }
+
+    .progress-wrap { margin-top: 14px; }
+    .bar-bg { width: 100%; height: 10px; border-radius: 999px; background: #0d1320; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.2s; }
+    .stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; gap: 8px; }
+    .msg-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .msg-box.ok { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; background: rgba(16, 185, 129, 0.08); }
+    .msg-box.err { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
+
+    video { width: 100%; max-height: 460px; border-radius: 10px; background: #000; border: 1px solid var(--border); margin-top: 10px; }
+
+    .output-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .output-meta { min-width: 0; }
+    .output-meta strong { display: block; font-size: 13px; word-break: break-all; }
+    .output-meta span { font-size: 11px; color: var(--muted); }
+    .output-actions { display: flex; gap: 6px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">▶</div>
+      <div>
+        <h1>HTML → MP4 Offline Studio</h1>
+        <p>Convert any animated HTML file to H.264 MP4 — 100% local, zero cloud</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span id="pill-browser" class="pill">Browser: checking…</span>
+      <span id="pill-ffmpeg" class="pill">FFmpeg: checking…</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="render">🎬 Convert HTML to MP4</button>
+      <button class="tab-btn" data-tab="mux">🎧 Add Audio to MP4</button>
+      <button class="tab-btn" data-tab="library">📁 Outputs Library (<span id="out-count">0</span>)</button>
+    </div>
+
+    <!-- TAB 1: RENDER -->
+    <section id="tab-render" class="tab-panel active">
+      <div class="grid">
+        <div>
+          <div class="card">
+            <h2>1. HTML Source <span class="hint">Any CSS, JS, Canvas, GSAP, or rAF animation</span></h2>
+            <div class="src-modes">
+              <button class="chip active" data-src="upload">Upload .html</button>
+              <button class="chip" data-src="paste">Paste HTML Code</button>
+              <button class="chip" data-src="path">Local File Path</button>
+              <button class="chip" data-src="preset">Folder Presets</button>
+            </div>
+
+            <div id="src-upload">
+              <div id="html-drop" class="dropzone">
+                <input id="html-file" type="file" accept=".html,.htm" class="hidden">
+                <div id="html-drop-label"><strong>Click or drop an .html file here</strong><br>Processed completely offline on your PC</div>
+              </div>
+            </div>
+
+            <div id="src-paste" class="hidden">
+              <textarea id="html-paste" placeholder="<!DOCTYPE html>... paste your animated HTML video code here"></textarea>
+            </div>
+
+            <div id="src-path" class="hidden">
+              <label for="html-path">Absolute Windows path to .html file</label>
+              <input id="html-path" type="text" placeholder="C:\Users\pc\Downloads\Web-Code\Clinic-Promos\Clinic-Promo-9x16.html">
+            </div>
+
+            <div id="src-preset" class="hidden">
+              <label for="html-preset">HTML files inside html-to-mp4-video/</label>
+              <select id="html-preset"></select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>2. Optional Audio Track <span class="hint">MP3 / WAV / M4A / AAC / OGG</span></h2>
+            <div class="row-2" style="align-items:end;">
+              <div>
+                <input id="audio-file" type="file" accept="audio/*">
+              </div>
+              <button id="btn-detect-audio" type="button" class="btn btn-secondary">⏱ Auto-set Duration from Audio</button>
+            </div>
+            <div id="audio-info" class="msg-box hidden" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <h2>3. Video Settings</h2>
+            <label>Quick Resolution Presets</label>
+            <div class="presets">
+              <button class="chip res-btn active" data-w="1080" data-h="1920">9:16 Reels (1080×1920)</button>
+              <button class="chip res-btn" data-w="1920" data-h="1080">16:9 YouTube (1920×1080)</button>
+              <button class="chip res-btn" data-w="1080" data-h="1080">1:1 Square (1080×1080)</button>
+              <button class="chip res-btn" data-w="1080" data-h="1350">4:5 Feed (1080×1350)</button>
+              <button class="chip res-btn" data-w="720" data-h="1280">720p Vertical (720×1280)</button>
+            </div>
+
+            <div class="row-3">
+              <div>
+                <label for="inp-width">Width (px)</label>
+                <input id="inp-width" type="number" value="1080" min="128" max="3840">
+              </div>
+              <div>
+                <label for="inp-height">Height (px)</label>
+                <input id="inp-height" type="number" value="1920" min="128" max="3840">
+              </div>
+              <div>
+                <label for="inp-fps">FPS</label>
+                <select id="inp-fps">
+                  <option value="24">24 fps</option>
+                  <option value="30" selected>30 fps (Fast)</option>
+                  <option value="60">60 fps (Ultra Smooth)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div>
+                <label for="inp-dur">Duration (sec)</label>
+                <input id="inp-dur" type="number" value="15" min="1" max="600" step="0.1">
+              </div>
+              <div>
+                <label for="inp-start">Start Offset (sec)</label>
+                <input id="inp-start" type="number" value="0" min="0" max="600" step="0.1">
+              </div>
+              <div>
+                <label for="inp-crf">Quality (CRF)</label>
+                <select id="inp-crf">
+                  <option value="24">Draft / Small (CRF 24)</option>
+                  <option value="20">Balanced (CRF 20)</option>
+                  <option value="18" selected>High (CRF 18)</option>
+                  <option value="14">Max Quality (CRF 14)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div>
+                <label for="inp-mode">Capture Mode</label>
+                <select id="inp-mode">
+                  <option value="deterministic" selected>Virtual Clock (Deterministic)</option>
+                  <option value="realtime">Real-Time Capture</option>
+                </select>
+              </div>
+              <div>
+                <label for="inp-fmt">Frame Capture</label>
+                <select id="inp-fmt">
+                  <option value="jpeg" selected>JPEG (Faster)</option>
+                  <option value="png">PNG (Sharpest)</option>
+                </select>
+              </div>
+              <div>
+                <label for="inp-preset">Encode Speed</label>
+                <select id="inp-preset">
+                  <option value="veryfast">Very Fast</option>
+                  <option value="fast">Fast</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="slow">Slow (Smallest file)</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="inp-out">Output Filename</label>
+            <input id="inp-out" type="text" placeholder="my_video.mp4" value="output_video.mp4">
+
+            <div class="checks">
+              <label><input id="chk-hide" type="checkbox" checked> Auto-hide player control bars</label>
+              <label><input id="chk-play" type="checkbox"> Auto-click Play button on load</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: RENDER & PREVIEW -->
+        <div>
+          <div class="card">
+            <h2>4. Render & Live Progress</h2>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-render" class="btn btn-primary">🚀 Render MP4 Video</button>
+              <button id="btn-cancel" class="btn btn-danger hidden">Stop</button>
+            </div>
+
+            <div id="progress-wrap" class="progress-wrap hidden">
+              <div class="bar-bg"><div id="bar-fill" class="bar-fill"></div></div>
+              <div class="stats">
+                <span id="stat-pct">0%</span>
+                <span id="stat-frames">Frame 0 / 0</span>
+                <span id="stat-speed">0 fps</span>
+                <span id="stat-eta">ETA —</span>
+              </div>
+            </div>
+
+            <div id="status-msg" class="msg-box">Ready. Pick an HTML file and click <strong>Render MP4 Video</strong>.</div>
+
+            <div id="preview-wrap" class="hidden" style="margin-top:14px;">
+              <video id="preview-video" controls></video>
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <a id="download-link" class="btn btn-primary" download style="text-decoration:none;">⬇ Download MP4</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Tips</h2>
+            <ul style="margin:0; padding-left:18px; color:var(--muted); font-size:12.5px; line-height:1.7;">
+              <li><strong>Virtual Clock</strong> freezes time and advances CSS animations, <code>requestAnimationFrame</code>, <code>setTimeout</code>, and <code>setInterval</code> frame-by-frame — zero dropped frames.</li>
+              <li>If your HTML exposes <code>window.seekTo(seconds)</code> or <code>window.seekDeterministic(seconds)</code>, the studio calls it automatically!</li>
+              <li>Switch to <strong>Real-Time Capture</strong> only if the page relies on live media playback.</li>
+              <li>All rendered videos are saved to <code>outputs/</code> inside this tool folder.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AUDIO MUXER -->
+    <section id="tab-mux" class="tab-panel">
+      <div class="card" style="max-width:680px;">
+        <h2>Add / Replace Audio on an Existing MP4</h2>
+        <label for="mux-video">Select MP4 from outputs/</label>
+        <select id="mux-video"></select>
+        <label for="mux-audio">Choose Audio File (MP3 / WAV / M4A)</label>
+        <input id="mux-audio" type="file" accept="audio/*">
+        <label for="mux-out">Output Filename</label>
+        <input id="mux-out" type="text" placeholder="video_with_audio.mp4">
+        <div style="margin-top:14px;">
+          <button id="btn-mux" class="btn btn-primary">🎧 Merge Audio + Video</button>
+        </div>
+        <div id="mux-msg" class="msg-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: OUTPUTS LIBRARY -->
+    <section id="tab-library" class="tab-panel">
+      <div class="card">
+        <h2>Rendered MP4 Files <button id="btn-refresh" class="btn btn-secondary">↻ Refresh</button></h2>
+        <div id="outputs-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      srcMode: 'upload',
+      htmlFileData: null,
+      htmlFileName: '',
+      audioData: null,
+      audioName: '',
+      activeJobId: null,
+      eventSource: null,
+      outputs: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'library' || btn.dataset.tab === 'mux') refreshOutputs();
+      });
+    });
+
+    // Source mode chips
+    document.querySelectorAll('[data-src]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('[data-src]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        state.srcMode = chip.dataset.src;
+        ['upload', 'paste', 'path', 'preset'].forEach((m) => {
+          $('src-' + m).classList.toggle('hidden', m !== state.srcMode);
+        });
+      });
+    });
+
+    // Resolution presets
+    document.querySelectorAll('.res-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.res-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('inp-width').value = btn.dataset.w;
+        $('inp-height').value = btn.dataset.h;
+      });
+    });
+
+    function readAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // HTML dropzone
+    const drop = $('html-drop');
+    const fileInput = $('html-file');
+    drop.addEventListener('click', () => fileInput.click());
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('drag'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('drag');
+      if (e.dataTransfer.files[0]) handleHtmlFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleHtmlFile(fileInput.files[0]);
+    });
+
+    async function handleHtmlFile(file) {
+      state.htmlFileName = file.name;
+      state.htmlFileData = await readAsDataUrl(file);
+      $('html-drop-label').innerHTML = `<strong>${escapeHtml(file.name)}</strong><br>${(file.size / 1024).toFixed(1)} KB loaded`;
+      const base = file.name.replace(/\.html?$/i, '').replace(/[^\w\-]+/g, '_');
+      $('inp-out').value = `${base}_${$('inp-width').value}x${$('inp-height').value}_${$('inp-fps').value}fps.mp4`;
+    }
+
+    // Audio input
+    $('audio-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) { state.audioData = null; state.audioName = ''; $('audio-info').classList.add('hidden'); return; }
+      state.audioName = file.name;
+      state.audioData = await readAsDataUrl(file);
+      $('audio-info').textContent = `Audio ready: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      $('audio-info').className = 'msg-box ok';
+    });
+
+    $('btn-detect-audio').addEventListener('click', async () => {
+      if (!state.audioData) return setStatus('Pick an audio file first.', 'err');
+      $('btn-detect-audio').disabled = true;
+      try {
+        const res = await fetch('/api/probe-audio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ audioData: state.audioData }),
+        });
+        const data = await res.json();
+        if (data.duration) {
+          $('inp-dur').value = data.duration;
+          $('audio-info').textContent = `Audio ready: ${state.audioName} — Duration set to ${data.duration}s`;
+          $('audio-info').className = 'msg-box ok';
+        } else {
+          setStatus('Could not detect audio duration.', 'err');
+        }
+      } finally {
+        $('btn-detect-audio').disabled = false;
+      }
+    });
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function setStatus(text, kind = '') {
+      const box = $('status-msg');
+      box.innerHTML = text;
+      box.className = 'msg-box' + (kind ? ' ' + kind : '');
+    }
+
+    function setRenderingUI(running) {
+      $('btn-render').disabled = running;
+      $('btn-cancel').classList.toggle('hidden', !running);
+      if (running) $('progress-wrap').classList.remove('hidden');
+    }
+
+    // Start render
+    $('btn-render').addEventListener('click', async () => {
+      const payload = {
+        width: Number($('inp-width').value),
+        height: Number($('inp-height').value),
+        fps: Number($('inp-fps').value),
+        duration: Number($('inp-dur').value),
+        startTime: Number($('inp-start').value),
+        crf: Number($('inp-crf').value),
+        mode: $('inp-mode').value,
+        imageFormat: $('inp-fmt').value,
+        preset: $('inp-preset').value,
+        hideControls: $('chk-hide').checked,
+        autoClickPlay: $('chk-play').checked,
+        outputFileName: $('inp-out').value.trim() || `render_${Date.now()}.mp4`,
+        audioData: state.audioData,
+        audioName: state.audioName,
+      };
+
+      if (state.srcMode === 'upload') {
+        if (!state.htmlFileData) return setStatus('Please upload an .html file first.', 'err');
+        payload.htmlData = state.htmlFileData;
+      } else if (state.srcMode === 'paste') {
+        const text = $('html-paste').value.trim();
+        if (!text) return setStatus('Please paste HTML code first.', 'err');
+        payload.htmlText = text;
+      } else if (state.srcMode === 'path') {
+        const p = $('html-path').value.trim();
+        if (!p) return setStatus('Please enter a local .html path.', 'err');
+        payload.htmlPath = p;
+      } else if (state.srcMode === 'preset') {
+        payload.presetName = $('html-preset').value;
+      }
+
+      $('preview-wrap').classList.add('hidden');
+      $('bar-fill').style.width = '0%';
+      setRenderingUI(true);
+      setStatus('Starting render job…');
+
+      try {
+        const res = await fetch('/api/render', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to start render');
+        state.activeJobId = data.jobId;
+        subscribeJob(data.jobId);
+      } catch (err) {
+        setRenderingUI(false);
+        setStatus('❌ ' + escapeHtml(err.message), 'err');
+      }
+    });
+
+    function subscribeJob(jobId) {
+      if (state.eventSource) state.eventSource.close();
+      const es = new EventSource(`/api/progress/${jobId}`);
+      state.eventSource = es;
+
+      es.addEventListener('status', (e) => {
+        const d = JSON.parse(e.data);
+        setStatus(escapeHtml(d.message));
+      });
+
+      es.addEventListener('progress', (e) => {
+        const d = JSON.parse(e.data);
+        $('bar-fill').style.width = d.percent + '%';
+        $('stat-pct').textContent = `${d.percent}%`;
+        $('stat-frames').textContent = `Frame ${d.frame} / ${d.totalFrames}`;
+        $('stat-speed').textContent = `${d.speed} fps`;
+        $('stat-eta').textContent = `ETA ${d.etaSec}s`;
+      });
+
+      es.addEventListener('done', (e) => {
+        const d = JSON.parse(e.data);
+        $('bar-fill').style.width = '100%';
+        setRenderingUI(false);
+        setStatus(`✅ Done in ${d.elapsedSec}s! Saved <strong>${escapeHtml(d.fileName)}</strong> (${d.sizeLabel})`, 'ok');
+        $('preview-video').src = d.url + '?t=' + Date.now();
+        $('download-link').href = d.url;
+        $('download-link').download = d.fileName;
+        $('preview-wrap').classList.remove('hidden');
+        refreshOutputs();
+        es.close();
+      });
+
+      es.addEventListener('error', (e) => {
+        setRenderingUI(false);
+        try {
+          const d = JSON.parse(e.data);
+          setStatus('❌ ' + escapeHtml(d.message), 'err');
+        } catch {
+          setStatus('❌ Render stream disconnected.', 'err');
+        }
+        es.close();
+      });
+    }
+
+    $('btn-cancel').addEventListener('click', async () => {
+      if (!state.activeJobId) return;
+      await fetch(`/api/cancel/${state.activeJobId}`, { method: 'POST' });
+    });
+
+    // Audio Muxer
+    $('btn-mux').addEventListener('click', async () => {
+      const videoName = $('mux-video').value;
+      const audioFile = $('mux-audio').files[0];
+      const msg = $('mux-msg');
+      if (!videoName) { msg.textContent = 'No MP4 selected.'; msg.className = 'msg-box err'; return; }
+      if (!audioFile) { msg.textContent = 'Choose an audio file.'; msg.className = 'msg-box err'; return; }
+      $('btn-mux').disabled = true;
+      msg.textContent = 'Merging audio track…';
+      msg.className = 'msg-box';
+      try {
+        const audioData = await readAsDataUrl(audioFile);
+        const res = await fetch('/api/mux', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            videoName,
+            audioName: audioFile.name,
+            audioData,
+            outputFileName: $('mux-out').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Mux failed');
+        msg.innerHTML = `✅ Saved <strong>${escapeHtml(data.fileName)}</strong> (${data.sizeLabel}) — <a href="${data.url}" download style="color:#6ee7b7">Download</a>`;
+        msg.className = 'msg-box ok';
+        refreshOutputs();
+      } catch (err) {
+        msg.textContent = '❌ ' + err.message;
+        msg.className = 'msg-box err';
+      } finally {
+        $('btn-mux').disabled = false;
+      }
+    });
+
+    // Outputs list
+    async function refreshOutputs() {
+      const res = await fetch('/api/outputs');
+      const data = await res.json();
+      state.outputs = data.outputs || [];
+      $('out-count').textContent = state.outputs.length;
+
+      const sel = $('mux-video');
+      sel.innerHTML = state.outputs.length
+        ? state.outputs.map((o) => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)} (${o.sizeLabel})</option>`).join('')
+        : '<option value="">No rendered MP4s yet</option>';
+
+      const list = $('outputs-list');
+      if (!state.outputs.length) {
+        list.innerHTML = '<div class="msg-box">No videos rendered yet. Convert your first HTML video!</div>';
+        return;
+      }
+      list.innerHTML = state.outputs.map((o) => `
+        <div class="output-item">
+          <div class="output-meta">
+            <strong>${escapeHtml(o.name)}</strong>
+            <span>${o.sizeLabel} • ${new Date(o.modified).toLocaleString()}</span>
+          </div>
+          <div class="output-actions">
+            <button class="btn btn-secondary" onclick="previewFile('${o.url}', '${escapeHtml(o.name)}')">Preview</button>
+            <a class="btn btn-secondary" href="${o.url}" download="${escapeHtml(o.name)}" style="text-decoration:none;">Download</a>
+            <button class="btn btn-danger" onclick="deleteOutput('${encodeURIComponent(o.name)}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.previewFile = (url, name) => {
+      document.querySelector('[data-tab="render"]').click();
+      $('preview-video').src = url + '?t=' + Date.now();
+      $('download-link').href = url;
+      $('download-link').download = name;
+      $('preview-wrap').classList.remove('hidden');
+    };
+
+    window.deleteOutput = async (encoded) => {
+      await fetch(`/api/outputs/${encoded}`, { method: 'DELETE' });
+      refreshOutputs();
+    };
+
+    $('btn-refresh').addEventListener('click', refreshOutputs);
+
+    // Boot
+    async function init() {
+      const res = await fetch('/api/info');
+      const info = await res.json();
+      const pb = $('pill-browser');
+      pb.textContent = info.browserFound ? 'Browser: Ready' : 'Browser: Missing';
+      pb.className = 'pill ' + (info.browserFound ? 'ok' : 'err');
+      const pf = $('pill-ffmpeg');
+      pf.textContent = info.ffmpegPath ? 'FFmpeg: Ready' : 'FFmpeg: Missing';
+      pf.className = 'pill ' + (info.ffmpegPath ? 'ok' : 'err');
+
+      const presetSel = $('html-preset');
+      presetSel.innerHTML = (info.presets || []).map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') || '<option value="">None</option>';
+      refreshOutputs();
+    }
+    init();
+  </script>
+</body>
+</html>

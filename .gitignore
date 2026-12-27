@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Rendered outputs & temp job files
+outputs/
+.tmp_jobs/
+*.mp4
+*.mp3
+*.wav
+*.m4a
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.env*

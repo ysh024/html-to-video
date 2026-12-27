@@ -3,7 +3,7 @@
 A **100% offline** local web studio and **zero-dependency MCP server** that converts any animated HTML file into an H.264 `.mp4` video using your installed Chrome/Edge browser and bundled FFmpeg.
 
 **Repository:** https://github.com/ysh024/html-to-video  
-**License:** [MIT](LICENSE) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+**License:** [MIT](LICENSE) · **Changelog:** [CHANGELOG.md](CHANGELOG.md) · **Roadmap:** [ROADMAP.md](ROADMAP.md)
 
 > **⚠️ LOCAL / OFFLINE ONLY — Do NOT deploy to Vercel, Netlify, or Cloudflare Pages.**  
 > This tool requires a local **Chrome/Edge browser**, bundled **FFmpeg**, persistent **`outputs/`** disk storage, and a long-running **Node.js server** (plus stdio MCP). Always run it locally via `start.bat` or `npm start` (`http://localhost:4321`).  
